@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pulishla</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --bg:#101522; --panel:#1a2334; --muted:#9aa8bd; --gold:#ffd166; --blue:#5b9cff; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+    body { margin:0; font-family:Arial,sans-serif; background:radial-gradient(circle at top,#243451,#101522 55%); color:#fff; min-height:100vh; }
+    .app { max-width:480px; margin:auto; min-height:100vh; padding:20px 16px 96px; }
+    .top { display:flex; justify-content:space-between; align-items:center; }
+    .brand { font-size:22px; font-weight:800; letter-spacing:.3px }
+    .avatar { width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#2d3e5c;font-size:21px }
+    .welcome { color:var(--muted); margin:22px 0 8px; font-size:14px }
+    .balance { background:linear-gradient(135deg,#263b5c,#1a2942); border:1px solid #3c5275; border-radius:22px; padding:22px; box-shadow:0 14px 35px #0004 }
+    .balance small { color:#c2cee0 }
+    .amount { font-size:36px; font-weight:800; margin:9px 0 4px; color:var(--gold) }
+    .som { color:#d2dced; font-size:14px }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px }
+    .stat { background:var(--panel); border:1px solid #2b3a52; border-radius:16px; padding:14px }
+    .stat span { display:block; color:var(--muted); font-size:12px; margin-bottom:8px }
+    .stat b { font-size:18px }
+    .bar { height:8px; background:#0d1320; border-radius:6px; overflow:hidden; margin-top:10px }
+    .bar > div { height:100%; width:0; background:linear-gradient(90deg,#4cc9f0,var(--blue)); transition:width .2s }
+    .section-title { margin:24px 0 12px; font-size:17px }
+    .tapwrap { position:relative }
+    .tap { width:190px;height:190px;border-radius:50%;margin:18px auto 8px;display:grid;place-items:center;
+      background:radial-gradient(circle at 35% 28%,#ffe9a6,#ffbd38 45%,#d77b16 78%);
+      border:8px solid #ffffff24; box-shadow:0 0 0 9px #ffca5530,0 18px 35px #0006; color:#56300a; font-size:62px; cursor:pointer; user-select:none; touch-action:manipulation; }
+    .tap:active { transform:scale(.96) }
+    .float { position:absolute; font-weight:800; font-size:24px; color:var(--gold); pointer-events:none; animation:up .8s ease-out forwards }
+    @keyframes up { from { opacity:1; transform:translateY(0) } to { opacity:0; transform:translateY(-90px) } }
+    .hint { text-align:center; color:var(--muted); font-size:13px }
+    .action { width:100%; border:0; border-radius:14px; padding:15px; font-size:15px; font-weight:700; color:#111827; background:var(--gold); margin-top:14px; }
+    .action:disabled { opacity:.55 }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+    .tile { border:1px solid #2b3a52; background:var(--panel); color:#fff; border-radius:15px; padding:16px 12px; text-align:left; font-size:14px }
+    .tile strong { display:block; font-size:22px; margin-bottom:8px }
+    .tile:active { background:#222e45 }
+    .panel { display:none; background:var(--panel); border:1px solid #2b3a52; border-radius:16px; padding:16px; margin-top:16px }
+    .panel.show { display:block }
+    .panel h3 { margin:0 0 12px; font-size:16px }
+    .row { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid #26344b; font-size:14px }
+    .row:last-child { border:0 }
+    .row span:first-child { color:var(--muted) }
+    .link { background:#0d1320; border-radius:10px; padding:10px; font-size:12px; word-break:break-all; user-select:text; margin:10px 0; color:#c2cee0 }
+    .btn2 { border:0; border-radius:12px; padding:12px; font-size:14px; font-weight:700; background:#2d3e5c; color:#fff }
+    .nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(480px,100%); display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:10px 7px calc(10px + env(safe-area-inset-bottom)); background:#151e2eF2; border-top:1px solid #33435d; backdrop-filter:blur(12px) }
+    .nav button { background:none; border:0; color:var(--muted); font-size:10px; padding:5px 0 }
+    .nav button b { display:block; font-size:20px; margin-bottom:4px }
+    .nav button.active { color:var(--gold) }
+    #err { position:fixed; left:12px; right:12px; bottom:84px; background:#7a1f2b; color:#fff; padding:12px; border-radius:12px; font-size:14px; display:none; z-index:10 }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><div class="brand">🪙 PULISHLA</div><div class="avatar">👤</div></header>
+  <div class="welcome" id="greeting">Xush kelibsiz!</div>
+  <section class="balance">
+    <small>UMUMIY BALANS</small>
+    <div class="amount" id="coins">0 🪙</div>
+    <div class="som" id="som">Taxminan 0 so‘m</div>
+  </section>
+  <div class="stats">
+    <div class="stat"><span>⚡ ENERGIYA</span><b id="energy">0 / 0</b><div class="bar"><div id="enbar"></div></div></div>
+    <div class="stat"><span>👥 TAKLIFLAR</span><b id="refs">0 ta do‘st</b></div>
+  </div>
+  <h2 class="section-title">Tanga yig‘ish</h2>
+  <div class="tapwrap"><div class="tap" id="tap">🪙</div></div>
+  <div class="hint" id="levelHint">Tangalar yig‘ish uchun tangani bosing</div>
+  <button class="action" id="dailyBtn">🎁 Kunlik bonus</button>
+  <h2 class="section-title">Tezkor bo‘limlar</h2>
+  <div class="grid">
+    <button class="tile" data-go="ref"><strong>👥</strong>Do‘st taklif qilish</button>
+    <button class="tile" data-go="top"><strong>🏆</strong>TOP reyting</button>
+    <button class="tile" data-go="withdraw"><strong>💸</strong>Pul yechish</button>
+    <button class="tile" data-go="profile"><strong>👤</strong>Mening profilim</button>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+<nav class="nav">
+  <button class="active" data-nav="home"><b>🏠</b>Bosh sahifa</button>
+  <button data-nav="tap"><b>🪙</b>Tanga</button>
+  <button data-nav="ref"><b>👥</b>Do‘stlar</button>
+  <button data-nav="top"><b>🏆</b>Reyting</button>
+  <button data-nav="profile"><b>💰</b>Hisob</button>
+</nav>
+<div id="err"></div>
+
+<script>
+  // ====== SOZLAMA: cloudflared bergan manzil (oxirida / bo'lmasin) ======
+  const API = "https://tons-rational-templates-manufactured.trycloudflare.com";
+  // =====================================================================
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user && user.first_name) document.getElementById('greeting').textContent = 'Salom, ' + user.first_name + '!';
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n).toLocaleString('en-US');
+  let S = null;        // serverdan kelgan holat
+  let pending = 0;     // hali yuborilmagan bosishlar
+  let sending = false, flushTimer = null, dailyLeft = 0;
+
+  function showError(msg) {
+    const e = $('err');
+    e.textContent = msg;
+    e.style.display = 'block';
+    clearTimeout(showError.t);
+    showError.t = setTimeout(() => (e.style.display = 'none'), 4000);
+  }
+
+  async function api(path, body) {
+    const r = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'tma ' + (tg ? tg.initData : '') },
+      body: JSON.stringify(body || {}),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((data && data.detail) || ('Xato: ' + r.status));
+    return data;
+  }
+
+  // ---------- ko'rsatish ----------
+  function render() {
+    if (!S) return;
+    const coins = S.coins + pending * S.reward;
+    const energy = Math.max(0, S.energy - pending);
+    $('coins').textContent = fmt(coins) + ' 🪙';
+    $('som').textContent = 'Taxminan ' + (coins / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' so‘m';
+    $('energy').textContent = energy + ' / ' + S.max_energy;
+    $('enbar').style.width = (energy / S.max_energy * 100) + '%';
+    $('refs').textContent = S.ref_count + ' ta do‘st';
+    $('levelHint').textContent = S.level_name + ' | 1 bosish = ' + S.reward + ' 🪙';
+    dailyLeft = S.daily_left;
+    renderDaily();
+  }
+
+  function renderDaily() {
+    const b = $('dailyBtn');
+    if (dailyLeft > 0) {
+      const h = Math.floor(dailyLeft / 3600), m = Math.floor((dailyLeft % 3600) / 60);
+      b.textContent = '⏳ Keyingi bonus: ' + h + ' soat ' + m + ' daqiqa';
+      b.disabled = true;
+    } else {
+      b.textContent = '🎁 Kunlik bonus';
+      b.disabled = false;
+    }
+  }
+
+  // ---------- tanga bosish ----------
+  function floatText(txt, x, y) {
+    const z = document.querySelector('.tapwrap');
+    const el = document.createElement('div');
+    el.className = 'float';
+    el.textContent = txt;
+    const rect = z.getBoundingClientRect();
+    el.style.left = (x - rect.left - 15) + 'px';
+    el.style.top = (y - rect.top - 30) + 'px';
+    z.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  $('tap').addEventListener('pointerdown', (ev) => {
+    if (!S) return;
+    if (S.energy - pending <= 0) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('warning'); return; }
+    pending++;
+    floatText('+' + S.reward, ev.clientX, ev.clientY);
+    tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light');
+    render();
+    clearTimeout(flushTimer);
+    flushTimer = setTimeout(flush, pending >= 40 ? 0 : 600);
+  });
+
+  async function flush() {
+    if (sending || pending === 0) return;
+    sending = true;
+    const count = Math.min(pending, 50);
+    try {
+      S = await api('/api/tap', { count });
+      pending -= count;
+      render();
+    } catch (e) {
+      pending = 0;
+      showError(e.message);
+      await load();
+    }
+    sending = false;
+    if (pending > 0) flush();
+  }
+
+  async function load() {
+    try { S = await api('/api/me'); render(); }
+    catch (e) { showError(e.message); }
+  }
+
+  // energiya mahalliy tiklanishi (server: 3 soniyada 1) va vaqti-vaqti bilan sinxronlash
+  setInterval(() => { if (S && pending === 0 && S.energy < S.max_energy) { S.energy++; render(); } }, 3000);
+  setInterval(() => { if (pending === 0 && !sending) load(); }, 20000);
+  setInterval(() => { if (dailyLeft > 0) { dailyLeft--; renderDaily(); } }, 1000);
+
+  // ---------- kunlik bonus ----------
+  $('dailyBtn').onclick = async () => {
+    try {
+      S = await api('/api/daily');
+      render();
+      tg ? tg.showAlert('🎁 +' + S.daily_bonus + ' tanga!') : alert('🎁 Bonus olindi!');
+    } catch (e) { showError(e.message); }
+  };
+
+  // ---------- bo'limlar (panel) ----------
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;   // textContent: ismdagi HTML ishlamaydi
+    if (cls) e.className = cls;
+    return e;
+  }
+  function row(a, b) {
+    const r = el('div', undefined, 'row');
+    r.append(el('span', a), el('b', b));
+    return r;
+  }
+
+  async function showPanel(name) {
+    const p = $('panel');
+    if (name === 'home') { p.classList.remove('show'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (name === 'tap') { p.classList.remove('show'); $('tap').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (name === 'withdraw') {
+      const min = S ? fmt(S.min_withdraw_som) : '';
+      const msg = 'Pul yechish bot ichida. Botga qaytib, «💸 Pul yechish» tugmasini bosing. Minimal summa: ' + min + ' so‘m.';
+      if (tg) tg.showAlert(msg, () => tg.close()); else alert(msg);
+      return;
+    }
+    if (!S) { showError('Ma’lumot hali yuklanmadi'); return; }
+    p.textContent = '';
+
+    if (name === 'ref') {
+      p.append(el('h3', '👥 Do‘stlarni taklif qiling'));
+      p.append(el('div', 'Har bir do‘st uchun ' + fmt(S.ref_bonus) + ' 🪙. Taklif qilinganlar: ' + S.ref_count));
+      p.append(el('div', S.ref_link, 'link'));
+      const g = el('div', undefined, 'grid');
+      const c = el('button', '📋 Nusxalash', 'btn2');
+      c.onclick = async () => {
+        try { await navigator.clipboard.writeText(S.ref_link); tg ? tg.showAlert('Havola nusxalandi!') : alert('Nusxalandi'); }
+        catch (e) { showError('Nusxalab bo‘lmadi, havolani qo‘lda belgilang'); }
+      };
+      const s = el('button', '📤 Ulashish', 'btn2');
+      s.onclick = () => {
+        const url = 'https://t.me/share/url?url=' + encodeURIComponent(S.ref_link) + '&text=' + encodeURIComponent('Men bilan tanga yig‘ing! 🪙');
+        tg ? tg.openTelegramLink(url) : window.open(url, '_blank');
+      };
+      g.append(c, s);
+      p.append(g);
+    } else if (name === 'top') {
+      p.append(el('h3', '🏆 TOP 10'));
+      try {
+        const rows = await api('/api/top');
+        rows.forEach((r, i) => p.append(row((i + 1) + '. ' + r.name, fmt(r.coins) + ' 🪙')));
+        if (!rows.length) p.append(el('div', 'Hozircha hech kim yo‘q'));
+      } catch (e) { showError(e.message); return; }
+    } else if (name === 'profile') {
+      p.append(el('h3', '👤 Mening profilim'));
+      p.append(row('Daraja', S.level_name));
+      p.append(row('Bir bosish', S.reward + ' 🪙'));
+      p.append(row('Tangalar', fmt(S.coins) + ' 🪙'));
+      p.append(row('Taxminan', (S.coins / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' so‘m'));
+      p.append(row('Takliflar', S.ref_count + ' ta do‘st'));
+      if (S.next_level) p.append(row('Keyingi daraja', S.ref_count + '/' + S.next_level.need + ' do‘st'));
+      p.append(row('Minimal yechish', fmt(S.min_withdraw_som) + ' so‘m'));
+    }
+    p.classList.add('show');
+    p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => showPanel(b.dataset.go)));
+  document.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => {
+    document.querySelectorAll('.nav button').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    showPanel(b.dataset.nav);
+  }));
+
+  if (!tg || !tg.initData) showError('Mini App’ni Telegram ichida oching.');
+  else load();
+</script>
+</body>
+</html>
