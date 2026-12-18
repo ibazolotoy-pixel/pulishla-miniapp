@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulishla</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --bg:#101522; --panel:#1a2334; --muted:#9aa8bd; --gold:#ffd166; --blue:#5b9cff; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family:Arial,sans-serif; background:radial-gradient(circle at top,#243451,#101522 55%); color:#fff; min-height:100vh; }
+    .app { max-width:480px; margin:auto; min-height:100vh; padding:20px 16px 96px; }
+    .top { display:flex; justify-content:space-between; align-items:center; }
+    .brand { font-size:22px; font-weight:800; letter-spacing:.3px }
+    .avatar { width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#2d3e5c;font-size:21px }
+    .welcome { color:var(--muted); margin:22px 0 8px; font-size:14px }
+    .balance { background:linear-gradient(135deg,#263b5c,#1a2942); border:1px solid #3c5275; border-radius:22px; padding:22px; box-shadow:0 14px 35px #0004 }
+    .balance small { color:#c2cee0 }
+    .amount { font-size:36px; font-weight:800; margin:9px 0 4px; color:var(--gold) }
+    .som { color:#d2dced; font-size:14px }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px }
+    .stat { background:var(--panel); border:1px solid #2b3a52; border-radius:16px; padding:14px }
+    .stat span { display:block; color:var(--muted); font-size:12px; margin-bottom:8px }
+    .stat b { font-size:18px }
+    .section-title { margin:24px 0 12px; font-size:17px }
+    .tap { width:190px;height:190px;border-radius:50%;margin:18px auto 8px;display:grid;place-items:center;
+      background:radial-gradient(circle at 35% 28%,#ffe9a6,#ffbd38 45%,#d77b16 78%);
+      border:8px solid #ffffff24; box-shadow:0 0 0 9px #ffca5530,0 18px 35px #0006; color:#56300a; font-size:62px; cursor:pointer; user-select:none; }
+    .tap:active { transform:scale(.96) }
+    .hint { text-align:center; color:var(--muted); font-size:13px }
+    .action { width:100%; border:0; border-radius:14px; padding:15px; font-size:15px; font-weight:700; color:#111827; background:var(--gold); margin-top:14px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+    .tile { border:1px solid #2b3a52; background:var(--panel); color:#fff; border-radius:15px; padding:16px 12px; text-align:left; font-size:14px }
+    .tile strong { display:block; font-size:22px; margin-bottom:8px }
+    .nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(480px,100%); display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:10px 7px calc(10px + env(safe-area-inset-bottom)); background:#151e2eF2; border-top:1px solid #33435d; backdrop-filter:blur(12px) }
+    .nav button { background:none; border:0; color:var(--muted); font-size:10px; padding:5px 0 }
+    .nav button b { display:block; font-size:20px; margin-bottom:4px }
+    .nav button.active { color:var(--gold) }
+    .notice { color:var(--muted); font-size:11px; text-align:center; margin-top:22px; line-height:1.5 }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><div class="brand">🪙 PULISHLA</div><div class="avatar">👤</div></header>
+  <div class="welcome" id="greeting">Xush kelibsiz!</div>
+  <section class="balance">
+    <small>UMUMIY BALANS</small>
+    <div class="amount" id="coins">0 🪙</div>
+    <div class="som" id="som">Taxminan 0 so‘m</div>
+  </section>
+  <div class="stats">
+    <div class="stat"><span>⚡ ENERGIYA</span><b id="energy">500 / 500</b></div>
+    <div class="stat"><span>👥 TAKLIFLAR</span><b id="refs">0 ta do‘st</b></div>
+  </div>
+  <h2 class="section-title">Tanga yig‘ish</h2>
+  <div class="tap" id="tap">🪙</div>
+  <div class="hint">Tangalar yig‘ish uchun tangani bosing</div>
+  <button class="action" onclick="sendAction('daily')">🎁 Kunlik bonus</button>
+  <h2 class="section-title">Tezkor bo‘limlar</h2>
+  <div class="grid">
+    <button class="tile" onclick="sendAction('ref')"><strong>👥</strong>Do‘st taklif qilish</button>
+    <button class="tile" onclick="sendAction('top')"><strong>🏆</strong>TOP reyting</button>
+    <button class="tile" onclick="sendAction('withdraw')"><strong>💸</strong>Pul yechish</button>
+    <button class="tile" onclick="sendAction('profile')"><strong>👤</strong>Mening profilim</button>
+  </div>
+  <p class="notice">Bu boshlang‘ich interfeys. Haqiqiy balans va bonuslar Python bot bazasi bilan keyingi bosqichda ulanadi.</p>
+</div>
+<nav class="nav">
+  <button class="active" onclick="sendAction('home')"><b>🏠</b>Bosh sahifa</button>
+  <button onclick="sendAction('tap')"><b>🪙</b>Tanga</button>
+  <button onclick="sendAction('ref')"><b>👥</b>Do‘stlar</button>
+  <button onclick="sendAction('top')"><b>🏆</b>Reyting</button>
+  <button onclick="sendAction('wallet')"><b>💰</b>Hisob</button>
+</nav>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    const user = tg.initDataUnsafe?.user;
+    if (user?.first_name) document.getElementById('greeting').textContent = `Salom, ${user.first_name}!`;
+    if (tg.themeParams?.bg_color) document.body.style.background = tg.themeParams.bg_color;
+  }
+  // Dizaynni ko‘rish uchun vaqtinchalik demo qiymatlar.
+  // Haqiqiy balans keyingi bosqichda bot ma'lumotlaridan olinadi.
+  let demoCoins = 0, demoEnergy = 500;
+  document.getElementById('tap').addEventListener('click', () => {
+    if (demoEnergy <= 0) return;
+    demoEnergy--;
+    demoCoins++;
+    document.getElementById('coins').textContent = demoCoins.toLocaleString('uz-UZ') + ' 🪙';
+    document.getElementById('som').textContent = 'Taxminan ' + (demoCoins / 100).toFixed(2) + ' so‘m';
+    document.getElementById('energy').textContent = demoEnergy + ' / 500';
+    sendAction('tap');
+  });
+  function sendAction(action) {
+    if (tg) tg.sendData(JSON.stringify({action}));
+    else alert('Bu tugma Telegram ichida ishlaydi. Hozir brauzerda dizayn ko‘rish rejimi.');
+  }
+</script>
+</body>
+</html>
